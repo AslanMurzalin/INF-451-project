@@ -12,6 +12,7 @@ from app.models.enums import UserRole
 from app.schemas.course import CourseCreate, CourseUpdate, CourseResponse, CourseDetailResponse
 from app.schemas.summary import CourseSummaryResponse
 from app.schemas.common import PaginatedResponse, MessageResponse
+from app.services.semester_manager import get_semester_info, rollover_semester
 
 router = APIRouter()
 
@@ -200,4 +201,29 @@ def summarize_course_feedback(
         course_id=clean_id,
         current_user=current_user
     )
+
+
+@router.get("/semester/current")
+def get_current_semester(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    """Return current academic semester info and active course/enrollment counts."""
+    from app.models.enrollment import CourseEnrollment
+    info = get_semester_info()
+    info["total_courses"] = course_crud.count(db)
+    info["total_enrollments"] = db.query(CourseEnrollment).count()
+    return info
+
+
+@router.post("/semester/rollover")
+def trigger_semester_rollover(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """
+    Admin: Reset courses and enrollments for the new semester.
+    Preserves all public/campus service and survey feedbacks.
+    """
+    return rollover_semester(db)
 

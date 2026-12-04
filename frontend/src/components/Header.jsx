@@ -11,11 +11,22 @@ export function Header({ title }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isAdmin = user?.role === 'admin' || location.pathname.startsWith('/admin');
-  const systemTitle = isAdmin ? 'ADMIN INFORMATION SYSTEM' : 'STUDENT INFORMATION SYSTEM';
+  const isLecturer = user?.role === 'lecturer' || location.pathname.startsWith('/lecturer');
+  const isAdmin = !isLecturer && (user?.role === 'admin' || location.pathname.startsWith('/admin'));
+  const systemTitle = isLecturer
+    ? 'LECTURER INFORMATION SYSTEM'
+    : isAdmin
+    ? 'ADMIN INFORMATION SYSTEM'
+    : 'STUDENT INFORMATION SYSTEM';
 
   const handleOpenSettings = () => {
-    navigate(isAdmin ? '/admin/settings' : '/settings');
+    if (isLecturer) {
+      navigate('/lecturer/settings');
+    } else if (isAdmin) {
+      navigate('/admin/settings');
+    } else {
+      navigate('/settings');
+    }
   };
 
   return (

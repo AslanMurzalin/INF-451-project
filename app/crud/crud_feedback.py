@@ -48,11 +48,17 @@ class CRUDFeedback:
         db.commit()
         db.refresh(feedback)
 
-        # Trigger AI scoring & topic detection
+        # Trigger AI scoring & topic detection without ever blocking raw feedback
         if auto_analyze:
             self.process_sentiment_analysis(db, feedback.feedback_id)
-            from app.crud.crud_topic import topic_crud
-            topic_crud.assign_topics_to_feedback(db, feedback.feedback_id)
+            try:
+                from app.core.config import settings
+                if settings.AI_SERVICE_ENABLED:
+                    from app.crud.crud_topic import topic_crud
+                    with db.begin_nested():
+                        topic_crud.assign_topics_to_feedback(db, feedback.feedback_id)
+            except Exception:
+                pass
             db.refresh(feedback)
 
         return feedback
@@ -67,6 +73,15 @@ class CRUDFeedback:
             analysis = AIAnalysis(feedback_id=feedback_id)
             db.add(analysis)
 
+        from app.core.config import settings
+        if not settings.AI_SERVICE_ENABLED:
+            analysis.status = AnalysisStatus.FAILED
+            analysis.summary_text = "AI service unavailable; raw feedback preserved."
+            analysis.processed_at = datetime.now(timezone.utc)
+            db.commit()
+            db.refresh(analysis)
+            return analysis
+
         try:
             label, score = sentiment_analyzer.analyze(feedback.raw_text, feedback.rating)
             analysis.sentiment_label = label
@@ -75,11 +90,23 @@ class CRUDFeedback:
             analysis.processed_at = datetime.now(timezone.utc)
             db.commit()
             db.refresh(analysis)
+
+            # Check for sharp sentiment drop on the target course or service
+            from app.models.enums import EntityType
+            from app.services.alert_service import evaluate_entity_sentiment_drop
+
+            if feedback.course_id is not None:
+                evaluate_entity_sentiment_drop(db, EntityType.COURSE, feedback.course_id)
+            elif feedback.service_id is not None:
+                evaluate_entity_sentiment_drop(db, EntityType.SERVICE, feedback.service_id)
+
             return analysis
         except Exception:
-            db.rollback()
             analysis.status = AnalysisStatus.FAILED
+            analysis.summary_text = "AI service unavailable; raw feedback preserved."
+            analysis.processed_at = datetime.now(timezone.utc)
             db.commit()
+            db.refresh(analysis)
             return analysis
 
     def get_by_id(self, db: Session, feedback_id: int) -> Optional[Feedback]:

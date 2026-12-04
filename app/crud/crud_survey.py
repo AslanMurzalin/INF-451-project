@@ -14,7 +14,8 @@ class CRUDSurvey:
         db: Session,
         skip: int = 0,
         limit: int = 100,
-        status: Optional[str] = None  # "active", "upcoming", "past"
+        status: Optional[str] = None,  # "active", "upcoming", "past"
+        source_type: Optional[str] = None,
     ) -> List[Survey]:
         query = db.query(Survey)
         now = datetime.now(timezone.utc)
@@ -26,9 +27,17 @@ class CRUDSurvey:
         elif status == "past":
             query = query.filter(Survey.end_date < now)
 
+        if source_type:
+            query = query.filter(Survey.source_type == source_type)
+
         return query.order_by(Survey.start_date.desc()).offset(skip).limit(limit).all()
 
-    def count(self, db: Session, status: Optional[str] = None) -> int:
+    def count(
+        self,
+        db: Session,
+        status: Optional[str] = None,
+        source_type: Optional[str] = None,
+    ) -> int:
         query = db.query(Survey)
         now = datetime.now(timezone.utc)
 
@@ -39,11 +48,20 @@ class CRUDSurvey:
         elif status == "past":
             query = query.filter(Survey.end_date < now)
 
+        if source_type:
+            query = query.filter(Survey.source_type == source_type)
+
         return query.count()
 
     def create(self, db: Session, obj_in: SurveyCreate, user_id: Optional[int] = None) -> Survey:
+        questions_data = [q.model_dump() for q in obj_in.questions] if obj_in.questions else None
         db_survey = Survey(
             title=obj_in.title,
+            description=obj_in.description,
+            source_type=obj_in.source_type or "SURVEY",
+            course_id=obj_in.course_id,
+            service_id=obj_in.service_id,
+            questions=questions_data,
             start_date=obj_in.start_date,
             end_date=obj_in.end_date,
             created_by=user_id
@@ -78,6 +96,11 @@ class CRUDSurvey:
         return SurveyResponse(
             survey_id=survey.survey_id,
             title=survey.title,
+            description=survey.description,
+            source_type=survey.source_type or "SURVEY",
+            course_id=survey.course_id,
+            service_id=survey.service_id,
+            questions=survey.questions,
             start_date=s_date,
             end_date=e_date,
             created_by=survey.created_by,

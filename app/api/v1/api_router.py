@@ -10,6 +10,10 @@ from app.api.v1.endpoints import (
     feedbacks,
     analytics,
     topics,
+    enrollments,
+    reports,
+    alerts,
+    notifications,
 )
 
 api_router = APIRouter()
@@ -24,3 +28,7 @@ api_router.include_router(feedback_sources.router, prefix="/sources", tags=["Fee
 api_router.include_router(feedbacks.router, prefix="/feedbacks", tags=["Feedback & AI Sentiment"])
 api_router.include_router(analytics.router, prefix="/analytics", tags=["Sentiment Analytics & Breakdown"])
 api_router.include_router(topics.router, prefix="/topics", tags=["AI Topic Detection & Drill-Down"])
+api_router.include_router(enrollments.router, prefix="/enrollments", tags=["Course Enrollments (M:N Linker)"])
+api_router.include_router(reports.router, prefix="/reports", tags=["Feedback Report Export (PDF & Excel)"])
+api_router.include_router(alerts.router, prefix="/alerts", tags=["Admin Sentiment Drop Alerts"])
+api_router.include_router(notifications.router, prefix="/notifications", tags=["Deadline Reminders & Email Notifications"])

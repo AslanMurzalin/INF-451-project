@@ -27,6 +27,7 @@ def _format_feedback_response(fb) -> FeedbackResponse:
         course_title=fb.course.title if fb.course else None,
         service_name=fb.service.name if fb.service else None,
         survey_title=fb.survey.title if fb.survey else None,
+        ai_available=bool(fb.analysis and fb.analysis.status != AnalysisStatus.FAILED),
     )
     if fb.analysis:
         res.analysis = AIAnalysisResponse(

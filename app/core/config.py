@@ -39,6 +39,27 @@ class Settings(BaseSettings):
     DEFAULT_RATE_LIMIT: str = "100/minute"
     AUTH_RATE_LIMIT: str = "10/minute"
 
+    # Email / FastMail (SMTP) Configuration
+    MAIL_USERNAME: str = ""
+    MAIL_PASSWORD: str = ""
+    MAIL_FROM: str = "noreply@university.edu"
+    MAIL_FROM_NAME: str = "AI Student Feedback System"
+    MAIL_PORT: int = 587
+    MAIL_SERVER: str = "smtp.fastmail.com"
+    MAIL_STARTTLS: bool = True
+    MAIL_SSL_TLS: bool = False
+    MAIL_USE_CREDENTIALS: bool = True
+    MAIL_VALIDATE_CERTS: bool = True
+    MAIL_SUPPRESS_SEND: bool = False
+
+    # Notification & Alert Thresholds
+    SENTIMENT_DROP_THRESHOLD: float = 0.25
+    REMINDER_HOURS_BEFORE_DEADLINE: int = 48
+    REMINDER_CHECK_INTERVAL_SECONDS: int = 3600
+
+    # AI Service Feature Flag (graceful degradation to raw feedback when False)
+    AI_SERVICE_ENABLED: bool = True
+
     # CORS - Local development frontend origins (Required for credentials/cookies to work)
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",

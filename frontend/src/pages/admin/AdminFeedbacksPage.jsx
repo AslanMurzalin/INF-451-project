@@ -222,8 +222,10 @@ export function AdminFeedbacksPage() {
       if (sentimentFilter !== 'ALL') {
         if (sentimentFilter === 'PENDING') {
           if (fb.sentimentStatus !== 'PENDING' && fb.sentiment !== 'PENDING') return false;
+        } else if (sentimentFilter === 'FAILED') {
+          if (fb.sentimentStatus !== 'FAILED' && fb.sentiment !== 'FAILED') return false;
         } else {
-          if (fb.sentiment !== sentimentFilter || fb.sentimentStatus === 'PENDING') return false;
+          if (fb.sentiment !== sentimentFilter || fb.sentimentStatus === 'PENDING' || fb.sentimentStatus === 'FAILED') return false;
         }
       }
 
@@ -309,7 +311,7 @@ export function AdminFeedbacksPage() {
   return (
     <div className="admin-feedbacks-container">
       <div className="admin-feedbacks-subtitle">
-        STUDENT FEEDBACK & SUBMISSIONS REPOSITORY (УПРАВЛЕНИЕ И МОДЕРАЦИЯ ОТЗЫВОВ)
+        STUDENT FEEDBACK & SUBMISSIONS
       </div>
 
       {/* Lecturer Context Banner */}
@@ -450,6 +452,7 @@ export function AdminFeedbacksPage() {
             <option value="NEUTRAL">😐 NEUTRAL</option>
             <option value="NEGATIVE">🙁 NEGATIVE</option>
             <option value="PENDING">⏳ PENDING</option>
+            <option value="FAILED">⚠️ AI UNAVAILABLE</option>
           </select>
         </div>
 
@@ -611,7 +614,11 @@ export function AdminFeedbacksPage() {
                     </div>
                   </td>
                   <td className="td-sentiment">
-                    {item.sentimentStatus === 'PENDING' || item.sentiment === 'PENDING' ? (
+                    {item.sentimentStatus === 'FAILED' || item.sentiment === 'FAILED' ? (
+                      <span className="sentiment-pill pill-pending" title="AI service unavailable — raw feedback shown">
+                        ⚠️ AI unavailable
+                      </span>
+                    ) : item.sentimentStatus === 'PENDING' || item.sentiment === 'PENDING' ? (
                       <span className="sentiment-pill pill-pending" title="AI analysis in progress">
                         ⏳ Sentiment pending
                       </span>

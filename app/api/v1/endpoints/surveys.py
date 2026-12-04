@@ -17,15 +17,16 @@ def list_surveys(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     status_filter: Optional[str] = Query(None, alias="status", pattern="^(active|upcoming|past)$"),
+    source_type: Optional[str] = Query(None, description="Filter surveys by admin-defined source_type"),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user)
 ):
     """
-    US1.2: List surveys with optional status filter ('active', 'upcoming', 'past').
+    US1.2: List surveys with optional status and source_type filter.
     """
     skip = (page - 1) * page_size
-    surveys = survey_crud.get_multi(db, skip=skip, limit=page_size, status=status_filter)
-    total = survey_crud.count(db, status=status_filter)
+    surveys = survey_crud.get_multi(db, skip=skip, limit=page_size, status=status_filter, source_type=source_type)
+    total = survey_crud.count(db, status=status_filter, source_type=source_type)
     total_pages = (total + page_size - 1) // page_size if total > 0 else 1
 
     items = [survey_crud.to_response(s) for s in surveys]

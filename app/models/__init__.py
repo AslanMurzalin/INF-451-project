@@ -10,6 +10,7 @@ from app.models.enums import (
 from app.models.department import Department
 from app.models.user import User
 from app.models.course import Course
+from app.models.enrollment import CourseEnrollment
 from app.models.service import Service
 from app.models.survey import Survey
 from app.models.feedback import Feedback
@@ -18,6 +19,7 @@ from app.models.topic import Topic, FeedbackTopic
 from app.models.trend_snapshot import TrendSnapshot
 from app.models.alert import Alert
 from app.models.report import Report
+from app.models.reminder_log import SurveyReminderLog
 
 __all__ = [
     "Base",
@@ -30,6 +32,7 @@ __all__ = [
     "Department",
     "User",
     "Course",
+    "CourseEnrollment",
     "Service",
     "Survey",
     "Feedback",
@@ -39,4 +42,5 @@ __all__ = [
     "TrendSnapshot",
     "Alert",
     "Report",
+    "SurveyReminderLog",
 ]

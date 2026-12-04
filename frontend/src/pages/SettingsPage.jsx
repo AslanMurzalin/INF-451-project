@@ -123,14 +123,14 @@ export function SettingsPage() {
   return (
     <div className="settings-page-container">
       <div className="settings-page-subtitle">
-        APPLICATION PREFERENCES & USER ACCOUNT INFORMATION (НАСТРОЙКИ СИСТЕМЫ)
+        APPLICATION PREFERENCES & USER ACCOUNT INFORMATION
       </div>
 
       <div className="settings-sections-wrapper">
         {/* Section 1: Dark / Light Theme & Appearance */}
         <div className="settings-card-box">
           <div className="settings-card-header">
-            <h3>THEME & COLOR MODE (ЦВЕТОВАЯ ТЕМА)</h3>
+            <h3>THEME & COLOR MODE</h3>
           </div>
           <div className="settings-card-body">
             <p className="settings-desc-text">
@@ -145,14 +145,14 @@ export function SettingsPage() {
                   className={`theme-mode-btn ${theme === 'light' ? 'active' : ''}`}
                   onClick={() => setTheme('light')}
                 >
-                  ☀️ LIGHT THEME (СВЕТЛАЯ)
+                  ☀️ LIGHT THEME
                 </button>
                 <button
                   type="button"
                   className={`theme-mode-btn ${theme === 'dark' ? 'active' : ''}`}
                   onClick={() => setTheme('dark')}
                 >
-                  🌙 DARK THEME (ТЁМНАЯ)
+                  🌙 DARK THEME
                 </button>
               </div>
             </div>
@@ -162,7 +162,7 @@ export function SettingsPage() {
         {/* Section 2: UI Scaling & Zoom */}
         <div className="settings-card-box">
           <div className="settings-card-header">
-            <h3>INTERFACE SCALE & ZOOM (МАСШТАБ ИНТЕРФЕЙСА)</h3>
+            <h3>INTERFACE SCALE & ZOOM</h3>
           </div>
           <div className="settings-card-body">
             <p className="settings-desc-text">
@@ -231,7 +231,7 @@ export function SettingsPage() {
         {/* Section 3: Default Feedback Source Preference */}
         <div className="settings-card-box">
           <div className="settings-card-header">
-            <h3>FEEDBACK SOURCES DEFAULTS (ИСТОЧНИКИ ОТЗЫВОВ ПО УМОЛЧАНИЮ)</h3>
+            <h3>FEEDBACK SOURCES DEFAULTS</h3>
           </div>
           <div className="settings-card-body">
             <p className="settings-desc-text">
@@ -260,7 +260,7 @@ export function SettingsPage() {
         {/* Section 4: Account Information */}
         <div className="settings-card-box">
           <div className="settings-card-header">
-            <h3>ACCOUNT INFORMATION (ИНФОРМАЦИЯ ОБ АККАУНТЕ)</h3>
+            <h3>ACCOUNT INFORMATION</h3>
           </div>
           <div className="settings-card-body">
             <table className="account-info-grid">

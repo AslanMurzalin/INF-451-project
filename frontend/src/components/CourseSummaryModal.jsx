@@ -60,7 +60,7 @@ export function CourseSummaryModal({ course, onClose }) {
         <div className="summary-modal-header">
           <div className="summary-header-info">
             <div className="ai-badge-pill">
-              <span className="sparkle">✨</span> AI-GENERATED SUMMARY (US5.2)
+              <span className="sparkle">✨</span> AI-GENERATED SUMMARY
             </div>
             <h2>{course?.title || 'Course Summary'}</h2>
             <div className="summary-meta-line">

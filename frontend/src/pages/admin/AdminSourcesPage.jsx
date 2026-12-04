@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import adminService from '../../services/admin';
 import './AdminSourcesPage.css';
 
 export function AdminSourcesPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -148,6 +151,16 @@ export function AdminSourcesPage() {
       await fetchSources();
     }
   };
+
+  if (!isAdmin) {
+    return (
+      <div className="admin-sources-container">
+        <div className="admin-sources-wrapper">
+          <div className="sources-subtitle">ACCESS RESTRICTED — ADMIN ONLY</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-sources-container">
@@ -301,7 +314,7 @@ export function AdminSourcesPage() {
 
                 {/* 2. Rating Criteria Builder */}
                 <div className="builder-box">
-                  <div className="builder-title">RATING CRITERIA (ЗВЁЗДОЧНЫЕ КРИТЕРИИ ОЦЕНКИ)</div>
+                  <div className="builder-title">RATING CRITERIA</div>
                   <div className="builder-add-row">
                     <input
                       type="text"
@@ -337,7 +350,7 @@ export function AdminSourcesPage() {
 
                 {/* 3. Custom Fields Builder */}
                 <div className="builder-box">
-                  <div className="builder-title">CUSTOM QUESTIONS & INPUT FIELDS (ДОПОЛНИТЕЛЬНЫЕ ПОЛЯ)</div>
+                  <div className="builder-title">CUSTOM QUESTIONS & INPUT FIELDS</div>
                   <div className="custom-fields-form-grid">
                     <input
                       type="text"

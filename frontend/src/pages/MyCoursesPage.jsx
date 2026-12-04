@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import coursesService from '../services/courses';
+import enrollmentsService from '../services/enrollments';
+import surveysService from '../services/surveys';
 import feedbackService from '../services/feedback';
 import CourseSummaryModal from '../components/CourseSummaryModal';
 import './MyCoursesPage.css';
@@ -10,6 +12,7 @@ export function MyCoursesPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
+  const [activeSurveys, setActiveSurveys] = useState([]);
   const [evaluatedCourseIds, setEvaluatedCourseIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,13 +24,17 @@ export function MyCoursesPage() {
     async function fetchData() {
       try {
         setLoading(true);
-        const [courseData, feedbacks] = await Promise.all([
-          coursesService.getCourses(1, 20),
-          feedbackService.getFeedbacks('COURSE_EVALUATION'),
+        const [courseData, surveysData, feedbacks] = await Promise.all([
+          isLecturerOrAdmin
+            ? coursesService.getCourses(1, 50)
+            : enrollmentsService.getMyCourses().catch(() => []),
+          surveysService.getSurveys(1, 50, 'active').catch(() => ({ items: [] })),
+          feedbackService.getFeedbacks('COURSE_EVALUATION').catch(() => []),
         ]);
 
-        const items = courseData?.items || [];
+        const items = Array.isArray(courseData) ? courseData : (courseData?.items || []);
         setCourses(items);
+        setActiveSurveys(surveysData?.items || []);
 
         const evaluated = new Set();
         feedbacks.forEach(f => {
@@ -36,66 +43,70 @@ export function MyCoursesPage() {
         setEvaluatedCourseIds(evaluated);
       } catch (err) {
         console.error('Error fetching courses:', err);
-        setError('Failed to load courses from backend. Showing available information.');
+        setError('Failed to load enrolled courses.');
       } finally {
         setLoading(false);
       }
     }
     fetchData();
-  }, []);
+  }, [isLecturerOrAdmin]);
 
-  const handleEvaluate = (course) => {
-    navigate(`/feedback?type=course&courseId=${course.course_id}`);
+  const getCourseSurvey = (courseId) => {
+    return activeSurveys.find(s => Number(s.course_id) === Number(courseId)) || null;
+  };
+
+  const handleTakeSurvey = (course, survey) => {
+    navigate(
+      `/feedback?type=${encodeURIComponent(survey.source_type || 'COURSE_EVALUATION')}&courseId=${course.course_id}&surveyId=${survey.survey_id}`
+    );
+  };
+
+  const handleGeneralCourseFeedback = (course) => {
+    navigate(`/feedback?type=COURSE_EVALUATION&courseId=${course.course_id}`);
   };
 
   return (
     <div className="courses-page-container">
-      {/* Student Profile Card - structured grid matching Figma */}
-      <div className="student-profile-table-wrapper">
-        <table className="student-info-grid">
-          <tbody>
-            <tr>
-              <td className="info-label">STUDENT [No.] :</td>
-              <td className="info-value">
-                {user?.userId ? `SIS-2026-${String(user.userId).padStart(4, '0')}` : 'SIS-2026-0042'}
-              </td>
-            </tr>
-            <tr>
-              <td className="info-label">FULLNAME :</td>
-              <td className="info-value">{user?.fullName || 'Alice Johnson'}</td>
-            </tr>
-            <tr>
-              <td className="info-label">FULLNAME (NATIVE) :</td>
-              <td className="info-value">{user?.fullName || 'Alice Johnson'}</td>
-            </tr>
-            <tr>
-              <td className="info-label">BIRTH DATE :</td>
-              <td className="info-value">15.08.2003</td>
-            </tr>
-            <tr>
-              <td className="info-label">EMAIL :</td>
-              <td className="info-value">{user?.email || 'alice.student@university.edu'}</td>
-            </tr>
-            <tr>
-              <td className="info-label">ROLE :</td>
-              <td className="info-value">{(user?.role || 'STUDENT').toUpperCase()}</td>
-            </tr>
-          </tbody>
-        </table>
+      {/* Compact Student Context Header */}
+      <div className="courses-context-bar">
+        <div className="courses-context-info">
+          <span className="courses-context-name">{user?.fullName || 'Student'}</span>
+          <span className="courses-context-meta">{user?.email} • {(user?.role || 'STUDENT').toUpperCase()}</span>
+        </div>
+        <div className="courses-context-count">
+          Enrolled Courses: <strong>{courses.length}</strong>
+        </div>
       </div>
 
-      {/* Course List Section */}
+      {/* Enrolled Courses & Active Course Surveys */}
       <div className="enrolled-courses-section">
         <div className="enrolled-courses-header">
-          <h2>ENROLLED COURSES & END-OF-SEMESTER EVALUATIONS</h2>
+          <h2>MY ENROLLED COURSES &amp; COURSE SURVEYS</h2>
         </div>
 
         {loading ? (
-          <div className="courses-status-state">Loading courses...</div>
+          <div className="courses-status-state">Loading enrolled courses...</div>
         ) : error && courses.length === 0 ? (
           <div className="courses-status-state error">{error}</div>
         ) : courses.length === 0 ? (
-          <div className="courses-status-state">No courses currently enrolled.</div>
+          <div className="courses-status-state">
+            You are not enrolled in any courses this semester yet. You can still leave feedback for{' '}
+            <button
+              type="button"
+              className="inline-link-btn"
+              onClick={() => navigate('/feedback?type=SERVICE_REVIEW')}
+            >
+              Campus Services
+            </button>{' '}
+            or{' '}
+            <button
+              type="button"
+              className="inline-link-btn"
+              onClick={() => navigate('/surveys')}
+            >
+              Active Surveys
+            </button>.
+          </div>
         ) : (
           <div className="courses-table-wrapper">
             <table className="courses-data-table">
@@ -104,33 +115,49 @@ export function MyCoursesPage() {
                   <th>CODE / TITLE</th>
                   <th>LECTURER</th>
                   <th>DEPARTMENT</th>
-                  <th>ENROLLMENT</th>
-                  <th>EVALUATION</th>
-                  {isLecturerOrAdmin && <th>AI SUMMARY (US5.2)</th>}
+                  <th>ACTIVE SURVEY</th>
+                  <th>ACTION</th>
+                  {isLecturerOrAdmin && <th>AI SUMMARY</th>}
                 </tr>
               </thead>
               <tbody>
                 {courses.map((course) => {
                   const isEvaluated = evaluatedCourseIds.has(Number(course.course_id));
+                  const courseSurvey = getCourseSurvey(course.course_id);
+
                   return (
                     <tr key={course.course_id}>
                       <td className="course-title-cell">{course.title}</td>
                       <td>{course.lecturer_name || 'Assigned Instructor'}</td>
-                      <td>{course.department_name || 'Computer Science'}</td>
-                      <td><span className="status-badge-active">ENROLLED</span></td>
+                      <td>{course.department_name || 'Academic Department'}</td>
                       <td>
-                        {isEvaluated ? (
-                          <span className="evaluation-done-tag">
-                            ✓ EVALUATED
+                        {courseSurvey ? (
+                          <span className="survey-available-tag" title={courseSurvey.title}>
+                            ● {courseSurvey.title}
                           </span>
                         ) : (
+                          <span className="no-survey-tag">No active survey</span>
+                        )}
+                      </td>
+                      <td>
+                        {isEvaluated ? (
+                          <span className="evaluation-done-tag">✓ EVALUATED</span>
+                        ) : courseSurvey ? (
                           <button
                             type="button"
                             className="course-eval-btn"
-                            onClick={() => handleEvaluate(course)}
-                            title="Submit Course Evaluation"
+                            onClick={() => handleTakeSurvey(course, courseSurvey)}
                           >
-                            EVALUATE
+                            TAKE SURVEY →
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="course-general-fb-btn"
+                            onClick={() => handleGeneralCourseFeedback(course)}
+                            title="Leave general feedback for this course"
+                          >
+                            FEEDBACK
                           </button>
                         )}
                       </td>
@@ -140,7 +167,7 @@ export function MyCoursesPage() {
                             type="button"
                             className="course-summarize-btn"
                             onClick={() => setSummaryCourse(course)}
-                            title="Request AI-generated summary of all feedback for this course (US5.2)"
+                            title="Request AI-generated summary of all feedback for this course"
                           >
                             ✨ Summarize feedback
                           </button>

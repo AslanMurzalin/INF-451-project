@@ -17,6 +17,12 @@ class User(Base):
     # Relationships
     department = relationship("Department", back_populates="users")
     taught_courses = relationship("Course", back_populates="lecturer", foreign_keys="Course.lecturer_id")
+    enrolled_courses = relationship(
+        "CourseEnrollment",
+        back_populates="student",
+        foreign_keys="CourseEnrollment.student_id",
+        cascade="all, delete-orphan",
+    )
     feedbacks = relationship("Feedback", back_populates="user")
     created_surveys = relationship("Survey", back_populates="creator")
     alerts = relationship("Alert", back_populates="admin")

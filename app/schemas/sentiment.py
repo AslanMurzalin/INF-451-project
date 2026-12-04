@@ -38,6 +38,7 @@ class FeedbackResponse(BaseModel):
     is_anonymous: bool
     submitted_at: datetime
     analysis: Optional[AIAnalysisResponse] = None
+    ai_available: bool = True
 
     # Target info shortcuts
     course_title: Optional[str] = None

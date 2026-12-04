@@ -9,8 +9,13 @@ export function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'lecturer' || location.pathname.startsWith('/admin');
-  const isHomeActive = isAdmin
+  const isLecturer = user?.role === 'lecturer' || (!user?.role && location.pathname.startsWith('/lecturer'));
+  const isAdmin = user?.role === 'admin' || (!isLecturer && !user?.role && location.pathname.startsWith('/admin'));
+
+  const homePath = isLecturer ? '/lecturer' : isAdmin ? '/admin' : '/courses';
+  const isHomeActive = isLecturer
+    ? location.pathname === '/lecturer' || location.pathname === '/lecturer/'
+    : isAdmin
     ? location.pathname === '/admin' || location.pathname === '/admin/'
     : location.pathname === '/courses';
 
@@ -22,16 +27,16 @@ export function Sidebar() {
 
   return (
     <aside className="sis-sidebar">
-      {/* Home Page Top Banner / Button */}
+      {/* Home Button */}
       <NavLink
-        to={isAdmin ? '/admin' : '/courses'}
+        to={homePath}
         className={`sis-sidebar-home-btn ${isHomeActive ? 'active' : ''}`}
       >
-        HOME PAGE
+        HOME
       </NavLink>
 
-      {/* Admin Home Avatar Icon */}
-      {isAdmin && isHomeActive && (
+      {/* Staff Home Avatar Icon */}
+      {(isAdmin || isLecturer) && isHomeActive && (
         <div className="sis-sidebar-avatar-wrapper">
           <AvatarSilhouette size={54} color="currentColor" />
         </div>
@@ -39,7 +44,44 @@ export function Sidebar() {
 
       {/* Navigation List based on Role */}
       <nav className="sis-sidebar-nav">
-        {isAdmin ? (
+        {isLecturer ? (
+          <>
+            <NavLink
+              to="/lecturer/courses"
+              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
+            >
+              COURSES
+            </NavLink>
+
+            <NavLink
+              to="/lecturer/enrollments"
+              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
+            >
+              ENROLLMENTS
+            </NavLink>
+
+            <NavLink
+              to="/lecturer/feedbacks"
+              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
+            >
+              FEEDBACKS
+            </NavLink>
+
+            <NavLink
+              to="/lecturer/surveys"
+              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
+            >
+              SURVEYS
+            </NavLink>
+
+            <NavLink
+              to="/lecturer/topics"
+              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
+            >
+              TOPICS
+            </NavLink>
+          </>
+        ) : isAdmin ? (
           <>
             <NavLink
               to="/admin/dashboard"
@@ -52,49 +94,56 @@ export function Sidebar() {
               to="/admin/feedbacks"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              ALL FEEDBACKS
+              FEEDBACKS
             </NavLink>
 
             <NavLink
               to="/admin/surveys-results"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              SURVEY RESULTS
+              SURVEYS
             </NavLink>
 
             <NavLink
               to="/admin/sentiment-breakdown"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              SENTIMENT BREAKDOWN
+              SENTIMENT
             </NavLink>
 
             <NavLink
               to="/admin/topics"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              TOPICS &amp; PROBLEMS
+              TOPICS
+            </NavLink>
+
+            <NavLink
+              to="/admin/trends"
+              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
+            >
+              TRENDS
             </NavLink>
 
             <NavLink
               to="/admin/sources"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              FEEDBACK SOURCES
+              SOURCES
             </NavLink>
 
             <NavLink
               to="/admin/courses-services"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              COURSES & SERVICES
+              COURSES &amp; SERVICES
             </NavLink>
 
             <NavLink
-              to="/admin/settings"
+              to="/admin/enrollments"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              SETTINGS
+              ENROLLMENTS
             </NavLink>
           </>
         ) : (
@@ -103,7 +152,7 @@ export function Sidebar() {
               to="/courses"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              MY COURSES
+              COURSES
             </NavLink>
 
             <NavLink
@@ -111,35 +160,28 @@ export function Sidebar() {
               end
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              GIVE FEEDBACK
+              NEW FEEDBACK
             </NavLink>
 
             <NavLink
               to="/surveys"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              ACTIVE SURVEYS
+              SURVEYS
             </NavLink>
 
             <NavLink
               to="/services"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              CAMPUS SERVICES
+              SERVICES
             </NavLink>
 
             <NavLink
               to="/feedback/view"
               className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
             >
-              VIEW MY FEEDBACK
-            </NavLink>
-
-            <NavLink
-              to="/settings"
-              className={({ isActive }) => `sis-sidebar-nav-item ${isActive ? 'active' : ''}`}
-            >
-              SETTINGS
+              MY FEEDBACK
             </NavLink>
           </>
         )}

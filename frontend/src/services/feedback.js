@@ -401,6 +401,17 @@ export function enrichFeedback(item) {
   let sentimentScore = item.sentimentScore;
   let sentimentStatus = item.sentimentStatus;
 
+  if (item.ai_available === false || sentimentStatus === 'FAILED' || sentiment === 'FAILED') {
+    return {
+      ...item,
+      department: dept,
+      lecturerName: lecturer || '',
+      sentiment: 'FAILED',
+      sentimentScore: null,
+      sentimentStatus: 'FAILED',
+    };
+  }
+
   if (!sentimentStatus) {
     if (sentiment) {
       sentimentStatus = sentiment === 'PENDING' ? 'PENDING' : 'DONE';
@@ -735,6 +746,50 @@ export const feedbackService = {
       overall_negative_percentage: totalAnalyzed > 0 ? Math.round((totalNeg / totalAnalyzed) * 1000) / 10 : null,
       items,
     };
+  },
+
+  async getTrends(entityType = 'course', entityId) {
+    return await request(
+      `/analytics/trends?entity_type=${encodeURIComponent(entityType)}&entity_id=${encodeURIComponent(entityId)}`
+    );
+  },
+
+  async getInstitutionDashboard() {
+    return await request('/analytics/institution-dashboard');
+  },
+
+  async exportFeedbackReport(format = 'pdf', { courseId = null, sourceType = null } = {}) {
+    const apiBase = import.meta.env.VITE_API_URL || '/api/v1';
+    const token = localStorage.getItem('access_token');
+    const params = new URLSearchParams({ format });
+    if (courseId) params.set('course_id', String(courseId));
+    if (sourceType && sourceType !== 'ALL') params.set('source_type', sourceType.toLowerCase());
+
+    const response = await fetch(`${apiBase}/reports/export?${params.toString()}`, {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => null);
+      throw new Error(errData?.detail || 'Failed to export report');
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const ext = format === 'excel' ? 'xlsx' : 'pdf';
+    const filename = match ? match[1] : `feedback_report.${ext}`;
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return filename;
   },
 
   async getSurveyAnalytics() {

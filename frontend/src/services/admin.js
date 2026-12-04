@@ -101,8 +101,14 @@ export const adminService = {
       return DEFAULT_DETAILED_SOURCES;
     }
     try {
-      return JSON.parse(customRaw);
+      const parsed = JSON.parse(customRaw);
+      if (!Array.isArray(parsed) || parsed.length === 0 || parsed.some(s => !s?.source_type || !s?.target_entity)) {
+        localStorage.setItem(ADMIN_SOURCES_STORAGE_KEY, JSON.stringify(DEFAULT_DETAILED_SOURCES));
+        return DEFAULT_DETAILED_SOURCES;
+      }
+      return parsed;
     } catch {
+      localStorage.setItem(ADMIN_SOURCES_STORAGE_KEY, JSON.stringify(DEFAULT_DETAILED_SOURCES));
       return DEFAULT_DETAILED_SOURCES;
     }
   },

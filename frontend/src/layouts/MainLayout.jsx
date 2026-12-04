@@ -7,24 +7,34 @@ import './MainLayout.css';
 export function MainLayout() {
   const location = useLocation();
 
-  // Determine page title based on active path to match Figma
   const getPageTitle = (pathname) => {
+    // Lecturer paths
+    if (pathname.includes('/lecturer/courses')) return 'COURSES & AI SUMMARIES';
+    if (pathname.includes('/lecturer/enrollments')) return 'ENROLLMENTS';
+    if (pathname.includes('/lecturer/feedbacks')) return 'FEEDBACKS';
+    if (pathname.includes('/lecturer/surveys')) return 'SURVEYS';
+    if (pathname.includes('/lecturer/topics')) return 'TOPICS';
+    if (pathname.includes('/lecturer/settings')) return 'SETTINGS';
+    if (pathname === '/lecturer' || pathname === '/lecturer/') return '';
+
     // Admin paths
-    if (pathname.includes('/admin/dashboard')) return 'MAIN DASHBOARD';
-    if (pathname.includes('/admin/feedbacks')) return 'STUDENT FEEDBACKS';
-    if (pathname.includes('/admin/surveys-results')) return 'SURVEY RESULTS & ANALYTICS';
-    if (pathname.includes('/admin/sources')) return 'FEEDBACK SOURCES';
+    if (pathname.includes('/admin/feedbacks')) return 'FEEDBACKS';
+    if (pathname.includes('/admin/surveys-results')) return 'SURVEYS';
+    if (pathname.includes('/admin/sentiment-breakdown')) return 'SENTIMENT BREAKDOWN';
+    if (pathname.includes('/admin/topics')) return 'TOPICS';
+    if (pathname.includes('/admin/sources')) return 'SOURCES';
     if (pathname.includes('/admin/courses-services')) return 'COURSES & SERVICES';
-    if (pathname.includes('/admin/settings')) return 'APPLICATION SETTINGS';
-    if (pathname === '/admin' || pathname === '/admin/') return ''; // Blank title on Admin Home page matching Figma
+    if (pathname.includes('/admin/enrollments')) return 'ENROLLMENTS';
+    if (pathname.includes('/admin/settings')) return 'SETTINGS';
+    if (pathname === '/admin' || pathname === '/admin/') return '';
 
     // Student paths
-    if (pathname.includes('/feedback/view')) return 'VIEW FEEDBACK';
-    if (pathname.includes('/feedback')) return 'FEEDBACK';
-    if (pathname.includes('/surveys')) return 'INSTITUTIONAL SURVEYS';
-    if (pathname.includes('/services')) return 'CAMPUS SERVICES';
-    if (pathname.includes('/courses')) return 'MY COURSES';
-    if (pathname.includes('/settings')) return 'APPLICATION SETTINGS';
+    if (pathname.includes('/feedback/view')) return 'MY FEEDBACK';
+    if (pathname.includes('/feedback')) return 'NEW FEEDBACK';
+    if (pathname.includes('/surveys')) return 'SURVEYS';
+    if (pathname.includes('/services')) return 'SERVICES';
+    if (pathname.includes('/courses')) return 'COURSES';
+    if (pathname.includes('/settings')) return 'SETTINGS';
 
     return '';
   };

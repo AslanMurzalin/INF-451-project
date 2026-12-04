@@ -3,10 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import coursesService from '../services/courses';
+import enrollmentsService from '../services/enrollments';
 import surveysService from '../services/surveys';
 import servicesService from '../services/services';
 import feedbackService from '../services/feedback';
-import adminService from '../services/admin';
+import adminService, { DEFAULT_DETAILED_SOURCES } from '../services/admin';
 import { StarIcon } from '../assets/icons';
 import './GiveFeedbackPage.css';
 
@@ -57,17 +58,21 @@ export function GiveFeedbackPage() {
     async function loadAll() {
       try {
         setLoadingSources(true);
-        const [srcs, coursesData, surveysData, servicesData, categoriesData] = await Promise.all([
-          adminService.getActiveFeedbackSources(),
-          coursesService.getCourses(1, 50),
-          surveysService.getSurveys(1, 50, 'active'),
-          servicesService.getServices(1, 50),
-          servicesService.getCategories(),
+        const isStudent = user?.role === 'student';
+        const [srcsRaw, coursesData, surveysData, servicesData, categoriesData] = await Promise.all([
+          adminService.getActiveFeedbackSources().catch(() => DEFAULT_DETAILED_SOURCES),
+          isStudent
+            ? enrollmentsService.getMyCourses().catch(() => [])
+            : coursesService.getCourses(1, 50).catch(() => ({ items: [] })),
+          surveysService.getSurveys(1, 50, 'active').catch(() => ({ items: [] })),
+          servicesService.getServices(1, 50).catch(() => ({ items: [] })),
+          servicesService.getCategories().catch(() => []),
         ]);
 
+        const srcs = Array.isArray(srcsRaw) && srcsRaw.length > 0 ? srcsRaw : DEFAULT_DETAILED_SOURCES;
         setAvailableSources(srcs);
 
-        const cList = coursesData?.items || [];
+        const cList = Array.isArray(coursesData) ? coursesData : (coursesData?.items || []);
         setCourses(cList);
         if (cList.length > 0 && !selectedCourseId) {
           setSelectedCourseId(cList[0].course_id);
@@ -75,9 +80,6 @@ export function GiveFeedbackPage() {
 
         const sList = surveysData?.items || [];
         setSurveys(sList);
-        if (sList.length > 0 && !selectedSurveyId) {
-          setSelectedSurveyId(sList[0].survey_id);
-        }
 
         const srvList = servicesData?.items || [];
         setServices(srvList);
@@ -101,7 +103,7 @@ export function GiveFeedbackPage() {
           if (prefMatched) initial = prefMatched;
         }
 
-        selectSource(initial);
+        selectSource(initial || srcs[0], sList);
       } catch (err) {
         console.error('Error fetching data sources:', err);
       } finally {
@@ -111,31 +113,53 @@ export function GiveFeedbackPage() {
     loadAll();
   }, []);
 
-  const selectSource = (source) => {
+  const applySurveyQuestions = (surveyObj, fallbackSource) => {
+    const initialCriteria = {};
+    const initialFields = {};
+
+    if (surveyObj && Array.isArray(surveyObj.questions) && surveyObj.questions.length > 0) {
+      surveyObj.questions.forEach(q => {
+        if (q.type === 'stars') {
+          initialCriteria[q.label] = 5;
+        } else if (q.type === 'slidedown') {
+          initialFields[q.id] = q.options?.[0] || '';
+        }
+      });
+      if (surveyObj.course_id) setSelectedCourseId(String(surveyObj.course_id));
+      if (surveyObj.service_id) setSelectedServiceId(String(surveyObj.service_id));
+    } else if (fallbackSource) {
+      if (Array.isArray(fallbackSource.criteria)) {
+        fallbackSource.criteria.forEach(c => {
+          initialCriteria[c] = 5;
+        });
+      }
+      if (Array.isArray(fallbackSource.custom_fields)) {
+        fallbackSource.custom_fields.forEach(f => {
+          initialFields[f.id] = f.type === 'select' && f.options?.length > 0 ? f.options[0] : '';
+        });
+      }
+    }
+
+    setCriteriaScores(initialCriteria);
+    setCustomFieldAnswers(initialFields);
+  };
+
+  const selectSource = (source, surveysList = surveys) => {
     if (!source) return;
     setActiveSource(source);
 
-    // Initialize criteria scores (default 5 for each criterion defined)
-    const initialCriteria = {};
-    if (Array.isArray(source.criteria)) {
-      source.criteria.forEach(c => {
-        initialCriteria[c] = 5;
-      });
-    }
-    setCriteriaScores(initialCriteria);
+    const matching = surveysList.filter(
+      s => (s.source_type || 'SURVEY') === source.source_type
+    );
+    const paramSurveyId = searchParams.get('surveyId');
+    const chosenSurvey =
+      matching.find(s => String(s.survey_id) === String(paramSurveyId)) ||
+      matching[0] ||
+      null;
 
-    // Initialize custom field answers
-    const initialFields = {};
-    if (Array.isArray(source.custom_fields)) {
-      source.custom_fields.forEach(f => {
-        if (f.type === 'select' && f.options?.length > 0) {
-          initialFields[f.id] = f.options[0];
-        } else {
-          initialFields[f.id] = '';
-        }
-      });
-    }
-    setCustomFieldAnswers(initialFields);
+    setSelectedSurveyId(chosenSurvey ? String(chosenSurvey.survey_id) : '');
+    applySurveyQuestions(chosenSurvey, source);
+
     setShowSourcePickerModal(false);
     setErrorMessage('');
   };
@@ -152,14 +176,29 @@ export function GiveFeedbackPage() {
     ? services
     : services.filter(s => s.category?.toLowerCase() === selectedCategory.toLowerCase());
 
+  const matchingSurveys = activeSource
+    ? surveys.filter(s => {
+        if ((s.source_type || 'SURVEY') !== activeSource.source_type) return false;
+        if (user?.role === 'student' && s.course_id != null) {
+          return courses.some(c => Number(c.course_id) === Number(s.course_id));
+        }
+        return true;
+      })
+    : surveys;
+
   const currentCourse = courses.find(c => String(c.course_id) === String(selectedCourseId));
-  const currentSurvey = surveys.find(s => String(s.survey_id) === String(selectedSurveyId));
+  const currentSurvey = matchingSurveys.find(s => String(s.survey_id) === String(selectedSurveyId)) || null;
   const currentService = services.find(s => String(s.service_id) === String(selectedServiceId));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
+
+    if (activeSource.target_entity === 'course' && courses.length === 0) {
+      setErrorMessage('You are not enrolled in any courses this semester. Please select Campus Services or Surveys instead.');
+      return;
+    }
 
     if (!feedbackText.trim()) {
       setErrorMessage('Please enter your feedback text.');
@@ -249,7 +288,7 @@ export function GiveFeedbackPage() {
   return (
     <div className="give-feedback-container">
       <div className="give-feedback-subtitle">
-        HERE YOU CAN WRITE FEEDBACK ONLINE (ОТПРАВКА ОБРАТНОЙ СВЯЗИ)
+        HERE YOU CAN WRITE FEEDBACK ONLINE
       </div>
 
       {/* Dynamic Active Source Selector Box */}
@@ -322,6 +361,42 @@ export function GiveFeedbackPage() {
               </div>
             )}
 
+            {/* Available Survey Selector by Source (Slidedown) */}
+            <div className="feedback-form-row">
+              <div className="feedback-label-cell">
+                <label htmlFor="survey-by-source-select">AVAILABLE SURVEY :</label>
+              </div>
+              <div className="feedback-input-cell">
+                {matchingSurveys.length > 0 ? (
+                  <select
+                    id="survey-by-source-select"
+                    value={selectedSurveyId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedSurveyId(val);
+                      const picked = matchingSurveys.find(s => String(s.survey_id) === String(val)) || null;
+                      applySurveyQuestions(picked, activeSource);
+                    }}
+                    className="feedback-select"
+                    required={activeSource.target_entity === 'survey'}
+                  >
+                    {activeSource.target_entity !== 'survey' && (
+                      <option value="">-- General {activeSource.display_name} (No specific survey) --</option>
+                    )}
+                    {matchingSurveys.map((s) => (
+                      <option key={s.survey_id} value={s.survey_id}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="info-description-text">
+                    No active surveys created for this source yet. You can still submit general feedback below.
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Target Selector: Course */}
             {activeSource.target_entity === 'course' && (
               <>
@@ -330,19 +405,25 @@ export function GiveFeedbackPage() {
                     <label htmlFor="course-select">SELECT COURSE :</label>
                   </div>
                   <div className="feedback-input-cell">
-                    <select
-                      id="course-select"
-                      value={selectedCourseId}
-                      onChange={(e) => setSelectedCourseId(e.target.value)}
-                      className="feedback-select"
-                      required
-                    >
-                      {courses.map((course) => (
-                        <option key={course.course_id} value={course.course_id}>
-                          {course.title} {course.lecturer_name ? `(${course.lecturer_name})` : ''}
-                        </option>
-                      ))}
-                    </select>
+                    {courses.length === 0 ? (
+                      <div className="info-description-text">
+                        You are not enrolled in any courses this semester yet. You can still submit feedback for Campus Services, Library, Cafeteria, or Surveys!
+                      </div>
+                    ) : (
+                      <select
+                        id="course-select"
+                        value={selectedCourseId}
+                        onChange={(e) => setSelectedCourseId(e.target.value)}
+                        className="feedback-select"
+                        required
+                      >
+                        {courses.map((course) => (
+                          <option key={course.course_id} value={course.course_id}>
+                            {course.title} {course.lecturer_name ? `(${course.lecturer_name})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
 
@@ -366,29 +447,7 @@ export function GiveFeedbackPage() {
               </>
             )}
 
-            {/* Target Selector: Survey */}
-            {activeSource.target_entity === 'survey' && (
-              <div className="feedback-form-row">
-                <div className="feedback-label-cell">
-                  <label htmlFor="survey-select">SURVEY CAMPAIGN :</label>
-                </div>
-                <div className="feedback-input-cell">
-                  <select
-                    id="survey-select"
-                    value={selectedSurveyId}
-                    onChange={(e) => setSelectedSurveyId(e.target.value)}
-                    className="feedback-select"
-                    required
-                  >
-                    {surveys.map((s) => (
-                      <option key={s.survey_id} value={s.survey_id}>
-                        {s.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
+            {/* Target Selector: Survey (removed duplicate since AVAILABLE SURVEY is shown for all sources above) */}
 
             {/* Target Selector: Campus Service */}
             {activeSource.target_entity === 'service' && (
@@ -475,62 +534,95 @@ export function GiveFeedbackPage() {
               </div>
             </div>
 
-            {/* Dynamic Rating Criteria defined by Admin */}
-            {activeSource.criteria && activeSource.criteria.map((critName) => (
-              <div key={critName} className="feedback-form-row criteria-row">
-                <div className="feedback-label-cell">
-                  <label>{critName.toUpperCase()} :</label>
+            {/* Dynamic Survey Body (when a specific survey with custom questions is selected) */}
+            {currentSurvey && Array.isArray(currentSurvey.questions) && currentSurvey.questions.length > 0 ? (
+              currentSurvey.questions.map((q) => (
+                <div key={q.id} className="feedback-form-row criteria-row">
+                  <div className="feedback-label-cell">
+                    <label htmlFor={`sq-${q.id}`}>{q.label.toUpperCase()} :</label>
+                  </div>
+                  <div className="feedback-input-cell">
+                    {q.type === 'stars' ? (
+                      renderStarSelector(
+                        criteriaScores[q.label] || 5,
+                        (score) => handleCriterionScoreChange(q.label, score),
+                        q.label
+                      )
+                    ) : (
+                      <select
+                        id={`sq-${q.id}`}
+                        value={customFieldAnswers[q.id] || ''}
+                        onChange={(e) => handleCustomFieldChange(q.id, e.target.value)}
+                        className="feedback-select"
+                      >
+                        {(q.options || []).map((opt, idx) => (
+                          <option key={idx} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                 </div>
-                <div className="feedback-input-cell">
-                  {renderStarSelector(
-                    criteriaScores[critName] || 5,
-                    (score) => handleCriterionScoreChange(critName, score),
-                    critName
-                  )}
-                </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <>
+                {/* Dynamic Rating Criteria defined by Admin */}
+                {activeSource.criteria && activeSource.criteria.map((critName) => (
+                  <div key={critName} className="feedback-form-row criteria-row">
+                    <div className="feedback-label-cell">
+                      <label>{critName.toUpperCase()} :</label>
+                    </div>
+                    <div className="feedback-input-cell">
+                      {renderStarSelector(
+                        criteriaScores[critName] || 5,
+                        (score) => handleCriterionScoreChange(critName, score),
+                        critName
+                      )}
+                    </div>
+                  </div>
+                ))}
 
-            {/* Dynamic Custom Fields defined by Admin */}
-            {activeSource.custom_fields && activeSource.custom_fields.map((field) => (
-              <div key={field.id} className="feedback-form-row custom-field-row">
-                <div className="feedback-label-cell">
-                  <label htmlFor={`cf-${field.id}`}>{field.label.toUpperCase()} :</label>
-                </div>
-                <div className="feedback-input-cell">
-                  {field.type === 'select' ? (
-                    <select
-                      id={`cf-${field.id}`}
-                      value={customFieldAnswers[field.id] || ''}
-                      onChange={(e) => handleCustomFieldChange(field.id, e.target.value)}
-                      className="feedback-select"
-                    >
-                      {field.options?.map((opt, i) => (
-                        <option key={i} value={opt}>{opt}</option>
-                      ))}
-                    </select>
-                  ) : field.type === 'textarea' ? (
-                    <textarea
-                      id={`cf-${field.id}`}
-                      rows="2"
-                      value={customFieldAnswers[field.id] || ''}
-                      onChange={(e) => handleCustomFieldChange(field.id, e.target.value)}
-                      placeholder={field.placeholder || ''}
-                      className="feedback-textarea-small"
-                    />
-                  ) : (
-                    <input
-                      id={`cf-${field.id}`}
-                      type="text"
-                      value={customFieldAnswers[field.id] || ''}
-                      onChange={(e) => handleCustomFieldChange(field.id, e.target.value)}
-                      placeholder={field.placeholder || ''}
-                      className="feedback-select"
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
+                {/* Dynamic Custom Fields defined by Admin */}
+                {activeSource.custom_fields && activeSource.custom_fields.map((field) => (
+                  <div key={field.id} className="feedback-form-row custom-field-row">
+                    <div className="feedback-label-cell">
+                      <label htmlFor={`cf-${field.id}`}>{field.label.toUpperCase()} :</label>
+                    </div>
+                    <div className="feedback-input-cell">
+                      {field.type === 'select' ? (
+                        <select
+                          id={`cf-${field.id}`}
+                          value={customFieldAnswers[field.id] || ''}
+                          onChange={(e) => handleCustomFieldChange(field.id, e.target.value)}
+                          className="feedback-select"
+                        >
+                          {field.options?.map((opt, i) => (
+                            <option key={i} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      ) : field.type === 'textarea' ? (
+                        <textarea
+                          id={`cf-${field.id}`}
+                          rows="2"
+                          value={customFieldAnswers[field.id] || ''}
+                          onChange={(e) => handleCustomFieldChange(field.id, e.target.value)}
+                          placeholder={field.placeholder || ''}
+                          className="feedback-textarea-small"
+                        />
+                      ) : (
+                        <input
+                          id={`cf-${field.id}`}
+                          type="text"
+                          value={customFieldAnswers[field.id] || ''}
+                          onChange={(e) => handleCustomFieldChange(field.id, e.target.value)}
+                          placeholder={field.placeholder || ''}
+                          className="feedback-select"
+                        />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
 
             {/* Main Text Area */}
             <div className="feedback-form-row text-row">
@@ -586,7 +678,7 @@ export function GiveFeedbackPage() {
         <div className="modal-backdrop" onClick={() => setShowSourcePickerModal(false)}>
           <div className="modal-card source-picker-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header-row">
-              <h3 className="modal-title">SELECT FEEDBACK SOURCE (ВЫБОР КАТЕГОРИИ ОТЗЫВА)</h3>
+              <h3 className="modal-title">SELECT FEEDBACK SOURCE</h3>
               <button
                 type="button"
                 className="modal-close-icon-btn"

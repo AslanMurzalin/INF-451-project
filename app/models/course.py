@@ -15,3 +15,4 @@ class Course(Base):
     lecturer = relationship("User", back_populates="taught_courses", foreign_keys=[lecturer_id])
     department = relationship("Department", back_populates="courses")
     feedbacks = relationship("Feedback", back_populates="course", cascade="all, delete-orphan")
+    enrollments = relationship("CourseEnrollment", back_populates="course", cascade="all, delete-orphan")

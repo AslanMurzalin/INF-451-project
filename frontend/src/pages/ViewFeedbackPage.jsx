@@ -80,7 +80,7 @@ export function ViewFeedbackPage() {
   return (
     <div className="view-feedback-container">
       <div className="view-feedback-subtitle">
-        HERE YOU CAN VIEW YOUR FEEDBACK DETAILS (МОИ ОТПРАВЛЕННЫЕ ОТЗЫВЫ)
+        HERE YOU CAN VIEW YOUR FEEDBACK DETAILS
       </div>
 
       {/* Control bar: Dynamic Source filter tabs & search */}
@@ -186,7 +186,11 @@ export function ViewFeedbackPage() {
                       </div>
                     </td>
                     <td className="td-sentiment">
-                      {item.sentimentStatus === 'PENDING' || item.sentiment === 'PENDING' ? (
+                      {item.sentimentStatus === 'FAILED' || item.sentiment === 'FAILED' ? (
+                        <span className="sentiment-pill pill-pending" title="AI service unavailable — raw feedback shown">
+                          ⚠️ AI unavailable
+                        </span>
+                      ) : item.sentimentStatus === 'PENDING' || item.sentiment === 'PENDING' ? (
                         <span className="sentiment-pill pill-pending">⏳ Sentiment pending</span>
                       ) : item.sentiment === 'POSITIVE' ? (
                         <span className="sentiment-pill pill-positive">😊 POSITIVE</span>

@@ -1,0 +1,290 @@
+.enrollments-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.enrollments-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.enrollments-subtitle {
+  color: #64748b;
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.portal-sync-btn {
+  padding: 7px 14px;
+  background-color: #0f766e;
+  color: #ffffff;
+  font-family: var(--font-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 3px;
+}
+
+.portal-sync-btn:hover:not(:disabled) {
+  background-color: #115e59;
+}
+
+.portal-sync-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.enrollments-course-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+[data-theme="dark"] .enrollments-course-bar {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.enrollments-course-bar label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e3a8a;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .enrollments-course-bar label {
+  color: #60a5fa;
+}
+
+.enroll-course-select {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #94a3b8;
+  font-size: 13px;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.enroll-notice-banner {
+  padding: 9px 12px;
+  background-color: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.enroll-error-banner {
+  padding: 9px 12px;
+  background-color: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.enrollments-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.enroll-panel {
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 10px;
+}
+
+[data-theme="dark"] .enroll-panel {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.enroll-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.enroll-panel-header h3 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #1e3a8a;
+}
+
+[data-theme="dark"] .enroll-panel-header h3 {
+  color: #60a5fa;
+}
+
+.enroll-count-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  background-color: #e2e8f0;
+  color: #1e293b;
+  border-radius: 10px;
+}
+
+.enroll-search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.enroll-search-input {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #94a3b8;
+  font-size: 12.5px;
+}
+
+.enroll-dept-select {
+  padding: 7px 8px;
+  border: 1px solid #94a3b8;
+  font-size: 12px;
+  max-width: 180px;
+}
+
+.enroll-bulk-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-select-links {
+  display: flex;
+  gap: 10px;
+}
+
+.bulk-select-links button {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.bulk-select-links button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.bulk-enroll-submit-btn {
+  padding: 6px 12px;
+  background-color: #1e3a8a;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 3px;
+}
+
+.bulk-enroll-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.enroll-list-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.enroll-student-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+[data-theme="dark"] .enroll-student-row {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+.enroll-student-row.already-enrolled {
+  opacity: 0.65;
+}
+
+.enroll-student-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.enroll-student-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.enroll-student-meta {
+  font-size: 11.5px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enrolled-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.source-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+.tag-manual {
+  background-color: #e0e7ff;
+  color: #1e3a8a;
+}
+
+.tag-portal {
+  background-color: #ccfbf1;
+  color: #0f766e;
+}
+
+.enroll-remove-btn {
+  padding: 4px 8px;
+  border: 1px solid #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.enroll-loading,
+.enroll-empty {
+  padding: 20px;
+  text-align: center;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+@media (max-width: 900px) {
+  .enrollments-split-grid {
+    grid-template-columns: 1fr;
+  }
+}

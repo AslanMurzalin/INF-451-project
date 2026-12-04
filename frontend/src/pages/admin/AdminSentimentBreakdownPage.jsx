@@ -63,7 +63,7 @@ export function AdminSentimentBreakdownPage() {
       {/* Page Title & Subtitle */}
       <div className="breakdown-header">
         <div className="breakdown-subtitle">
-          AI-POWERED SENTIMENT BREAKDOWN & CATEGORY BENCHMARKS (АНАЛИЗ ТОНАЛЬНОСТИ ПО КАТЕГОРИЯМ)
+          AI-POWERED SENTIMENT BREAKDOWN & CATEGORY BENCHMARKS
         </div>
         <p className="breakdown-description">
           Automated sentiment classification (Positive / Neutral / Negative) broken down across academic courses, campus services, and ad-hoc surveys. Percentages are strictly calculated from entries with completed AI scoring.

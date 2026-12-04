@@ -22,6 +22,19 @@ from app.schemas.topic import (
 from app.schemas.summary import (
     CourseSummaryResponse,
 )
+from app.schemas.trend import (
+    TopicFrequencyPoint,
+    SemesterTrendPoint,
+    EntityTrendResponse,
+)
+from app.schemas.dashboard import (
+    OverallSentimentSummary,
+    DepartmentTopicBrief,
+    DepartmentAnalyticsItem,
+    InstitutionTopicItem,
+    ProblemAreaItem,
+    InstitutionDashboardResponse,
+)
 
 __all__ = [
     "MessageResponse",
@@ -61,4 +74,13 @@ __all__ = [
     "TopicFeedbackItem",
     "TopicDetailResponse",
     "CourseSummaryResponse",
+    "TopicFrequencyPoint",
+    "SemesterTrendPoint",
+    "EntityTrendResponse",
+    "OverallSentimentSummary",
+    "DepartmentTopicBrief",
+    "DepartmentAnalyticsItem",
+    "InstitutionTopicItem",
+    "ProblemAreaItem",
+    "InstitutionDashboardResponse",
 ]

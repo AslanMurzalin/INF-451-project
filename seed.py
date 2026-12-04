@@ -6,6 +6,7 @@ from app.models.enums import UserRole, FeedbackSourceType, SentimentLabel, Analy
 from app.models.department import Department
 from app.models.user import User
 from app.models.course import Course
+from app.models.enrollment import CourseEnrollment
 from app.models.service import Service
 from app.models.survey import Survey
 from app.models.feedback import Feedback
@@ -135,6 +136,30 @@ def seed_database():
                 db.flush()
                 print(f"  + Added Course: {c['title']}")
             course_map[c["title"]] = course
+
+        # 3b. Course Enrollments (M:N)
+        enrollments_seed = [
+            ("alice.student@university.edu", "INF451 - Advanced Software Architecture", "portal_sync"),
+            ("alice.student@university.edu", "CS302 - Operating Systems & Distributed Architecture", "portal_sync"),
+            ("alice.student@university.edu", "AI401 - Deep Learning & Natural Language Understanding", "manual"),
+            ("bob.student@university.edu", "INF451 - Advanced Software Architecture", "portal_sync"),
+            ("bob.student@university.edu", "DS201 - Probability & Statistical Modeling", "manual"),
+        ]
+        for s_email, c_title, src in enrollments_seed:
+            st = user_map.get(s_email)
+            crs = course_map.get(c_title)
+            if st and crs:
+                exists = db.query(CourseEnrollment).filter_by(
+                    course_id=crs.course_id, student_id=st.user_id
+                ).first()
+                if not exists:
+                    db.add(CourseEnrollment(
+                        course_id=crs.course_id,
+                        student_id=st.user_id,
+                        enrolled_by=crs.lecturer_id,
+                        source=src,
+                    ))
+        db.flush()
 
         # 4. Campus Services
         services_data = [
@@ -372,10 +397,74 @@ def seed_database():
                     "sentiment": SentimentLabel.POSITIVE,
                     "score": 0.97,
                     "status": AnalysisStatus.DONE
-                }
+                },
+                # Sprint 6 Historical Semester Seed Data for Trend Analysis Over Time
+                # INF451 in 2025-FALL and 2026-SPRING
+                {
+                    "user_id": user_map["alice.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Unclear grading criteria and heavy workload in lab assignments made the semester difficult.",
+                    "rating": 2,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.NEGATIVE,
+                    "score": 0.91,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2025, 11, 15, 10, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["bob.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Lectures covered standard architecture topics, though lab assignment deadlines felt rushed.",
+                    "rating": 3,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.NEUTRAL,
+                    "score": 0.68,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2025, 12, 10, 14, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["alice.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Improved grading rubric and clearer lecture slides on microservices helped a lot this term.",
+                    "rating": 4,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.POSITIVE,
+                    "score": 0.87,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2026, 4, 18, 12, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["bob.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Great lab assignments and responsive feedback from the instructor.",
+                    "rating": 5,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.POSITIVE,
+                    "score": 0.93,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2026, 5, 22, 16, 0, tzinfo=timezone.utc),
+                },
+                # Main Campus Cafeteria in 2026-SPRING
+                {
+                    "user_id": user_map["bob.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.SERVICE_REVIEW,
+                    "service_id": service_map["Main Campus Cafeteria"].service_id,
+                    "raw_text": "Very slow service and crowded dining hall during lunch hours.",
+                    "rating": 2,
+                    "is_anonymous": True,
+                    "sentiment": SentimentLabel.NEGATIVE,
+                    "score": 0.89,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2026, 3, 12, 12, 30, tzinfo=timezone.utc),
+                },
             ]
 
             for fb_info in feedbacks_to_seed:
+                fb_time = fb_info.get("submitted_at", now - timedelta(days=2))
                 fb = Feedback(
                     user_id=fb_info["user_id"],
                     source_type=fb_info["source_type"],
@@ -385,7 +474,7 @@ def seed_database():
                     raw_text=fb_info["raw_text"],
                     rating=fb_info["rating"],
                     is_anonymous=fb_info["is_anonymous"],
-                    submitted_at=now - timedelta(days=2),
+                    submitted_at=fb_time,
                 )
                 db.add(fb)
                 db.flush()
@@ -395,7 +484,7 @@ def seed_database():
                     sentiment_label=fb_info["sentiment"],
                     sentiment_score=fb_info["score"],
                     status=fb_info["status"],
-                    processed_at=now - timedelta(days=2) if fb_info["status"] == AnalysisStatus.DONE else now,
+                    processed_at=fb_time if fb_info["status"] == AnalysisStatus.DONE else now,
                 )
                 db.add(analysis)
                 db.flush()
@@ -405,6 +494,101 @@ def seed_database():
                 topic_crud.assign_topics_to_feedback(db, fb.feedback_id)
 
             print(f"  + Added {len(feedbacks_to_seed)} Feedbacks with AI Sentiment & Topic Analyses")
+
+        # 7. Sprint 6 Idempotent Historical Seed: ensure multi-semester data exists for INF451 & Main Campus Cafeteria
+        has_historical = db.query(Feedback).filter(Feedback.submitted_at < datetime(2026, 7, 1, tzinfo=timezone.utc)).count() > 0
+        if not has_historical:
+            print("[*] Adding Sprint 6 historical semester feedbacks for Trend Analysis...")
+            historical_feedbacks = [
+                {
+                    "user_id": user_map["alice.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Unclear grading criteria and heavy workload in lab assignments made the semester difficult.",
+                    "rating": 2,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.NEGATIVE,
+                    "score": 0.91,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2025, 11, 15, 10, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["bob.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Lectures covered standard architecture topics, though lab assignment deadlines felt rushed.",
+                    "rating": 3,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.NEUTRAL,
+                    "score": 0.68,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2025, 12, 10, 14, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["alice.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Improved grading rubric and clearer lecture slides on microservices helped a lot this term.",
+                    "rating": 4,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.POSITIVE,
+                    "score": 0.87,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2026, 4, 18, 12, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["bob.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.COURSE_EVALUATION,
+                    "course_id": course_map["INF451 - Advanced Software Architecture"].course_id,
+                    "raw_text": "Great lab assignments and responsive feedback from the instructor.",
+                    "rating": 5,
+                    "is_anonymous": False,
+                    "sentiment": SentimentLabel.POSITIVE,
+                    "score": 0.93,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2026, 5, 22, 16, 0, tzinfo=timezone.utc),
+                },
+                {
+                    "user_id": user_map["bob.student@university.edu"].user_id,
+                    "source_type": FeedbackSourceType.SERVICE_REVIEW,
+                    "service_id": service_map["Main Campus Cafeteria"].service_id,
+                    "raw_text": "Very slow service and crowded dining hall during lunch hours.",
+                    "rating": 2,
+                    "is_anonymous": True,
+                    "sentiment": SentimentLabel.NEGATIVE,
+                    "score": 0.89,
+                    "status": AnalysisStatus.DONE,
+                    "submitted_at": datetime(2026, 3, 12, 12, 30, tzinfo=timezone.utc),
+                },
+            ]
+            from app.crud.crud_topic import topic_crud
+            for fb_info in historical_feedbacks:
+                fb_time = fb_info["submitted_at"]
+                fb = Feedback(
+                    user_id=fb_info["user_id"],
+                    source_type=fb_info["source_type"],
+                    course_id=fb_info.get("course_id"),
+                    service_id=fb_info.get("service_id"),
+                    raw_text=fb_info["raw_text"],
+                    rating=fb_info["rating"],
+                    is_anonymous=fb_info["is_anonymous"],
+                    submitted_at=fb_time,
+                )
+                db.add(fb)
+                db.flush()
+
+                analysis = AIAnalysis(
+                    feedback_id=fb.feedback_id,
+                    sentiment_label=fb_info["sentiment"],
+                    sentiment_score=fb_info["score"],
+                    status=fb_info["status"],
+                    processed_at=fb_time,
+                )
+                db.add(analysis)
+                db.flush()
+                topic_crud.assign_topics_to_feedback(db, fb.feedback_id)
+
+            print(f"  + Added {len(historical_feedbacks)} historical feedbacks for multi-semester trends")
 
         db.commit()
         print("[SUCCESS] Database seeding completed successfully!")

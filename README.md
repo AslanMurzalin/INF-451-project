@@ -104,6 +104,29 @@ A clean, modular, model-oriented FastAPI monolith implementing Sprint 1 Foundati
 
 ---
 
+## Sprint 2 — Frontend Foundation, Feedback Submission & Survey Workflows
+
+### Features Implemented
+- **React + Vite Frontend Application (`frontend/`)**:
+  - Role-based routing and protected views (`ProtectedRoute`, `MainLayout`, `Sidebar`, `Header`) with Light/Dark theme switching (`ThemeContext`).
+  - **Student Feedback Submission (`GiveFeedbackPage` — `/feedback`)**: Submit course evaluations, campus service reviews, and survey responses with star ratings, dropdown (`slidedown`) criteria, text comments, and anonymous submission toggle.
+  - **Feedback History & Portals**: Student feedback history (`ViewFeedbackPage` — `/feedback/view`), enrolled courses (`MyCoursesPage` — `/courses`), active surveys (`SurveysListPage` — `/surveys`), campus services (`ServicesListPage` — `/services`), and user settings (`SettingsPage` — `/settings`).
+  - **Admin & Source Management UI**: Feedback source configuration (`AdminSourcesPage` — `/admin/sources`), incoming feedback list (`AdminFeedbacksPage` — `/admin/feedbacks`), survey results (`AdminSurveyResultsPage` — `/admin/surveys-results`), and admin dashboard (`AdminDashboardPage` — `/admin/dashboard`).
+
+---
+
+## Sprint 3 — Role-Based Workflows, Advanced Filtering & Moderation
+
+### Features Implemented
+- **Lecturer Role Integration**:
+  - Added Lecturer login support (`LoginPage`), role-based navigation/redirects (`App.jsx`, `Sidebar.jsx`), and `"My Courses Only"` quick filter toggle in the feedback moderation view.
+- **Advanced Multi-Criteria Filtering (`AdminFeedbacksPage`)**:
+  - Filter feedback entries by source type, academic department (`departmentsService`), rating, lecturer, moderation status, and search query.
+  - Date range filtering with presets (`Last 7 Days`, `Last 30 Days`, `Semester`) and custom `From` / `To` date selection (`parseFeedbackDate`).
+  - Automatic metadata enrichment on submission (`department`, `lecturerName`) in `GiveFeedbackPage`.
+
+---
+
 ## Sprint 4 — Sentiment Analysis
 
 ### Features Implemented
@@ -160,3 +183,62 @@ A clean, modular, model-oriented FastAPI monolith implementing Sprint 1 Foundati
 | `POST` | `/api/v1/topics/reindex` | Trigger bulk AI topic detection across all feedback entries | Lecturer, Admin |
 | `GET` | `/api/v1/courses/{course_id}/summary` | Retrieve AI-generated summary of all feedback for a course | Lecturer, Admin |
 | `POST` | `/api/v1/courses/{course_id}/summarize` | Trigger or refresh AI summary for a course | Lecturer, Admin |
+
+---
+
+## Sprint 6 — Trend Analysis, Institution Dashboard, Enrollments & Report Export
+
+### Features Implemented
+- **Semester Trend Analysis (`app/services/trend_service.py`, `app/services/semester_manager.py`)**:
+  - Aggregates sentiment and topic frequencies across university academic semesters (`Semester 1: Fall Sep 1 – Jan 19`, `Semester 2: Spring Jan 20 – Jun 30`, `Summer Break`).
+  - Enforces minimum data threshold (`has_sufficient_data`, requiring at least two semesters of data to draw a trend) for courses and campus services.
+  - Interactive Admin Trends page (`AdminTrendsPage` — `/admin/trends`).
+- **Institution-Wide Admin Dashboard (`app/services/dashboard_service.py`)**:
+  - Institution-wide sentiment summary, department-by-department comparison, top recurring topics, semester trends, and flagged problem areas across all departments (`AdminDashboardPage` — `/admin/dashboard`).
+- **Course Enrollments Management (`app/crud/crud_enrollment.py`, `app/models/enrollment.py`)**:
+  - M:N student-to-course enrollment linker with fast student search, single-transaction bulk enrollment, unenrollment, and `My Courses` retrieval (`CourseEnrollmentsPage` — `/admin/enrollments`, `/lecturer/enrollments`).
+- **Feedback Report Export (`app/services/report_service.py`)**:
+  - Export feedback reports in **PDF** (ReportLab) and **Excel (`.xlsx`)** (OpenPyXL) formats for meetings, with optional `course_id` and `source_type` filters.
+  - Role-based scoping: Lecturers export feedback scoped to their own taught courses/created surveys; Admins export across all feedback.
+- **Automated Tests**: Added `tests/test_trends.py`, `tests/test_institution_dashboard.py`, `tests/test_enrollments.py`, and `tests/test_report_export.py`.
+
+### Sprint 6 Endpoints
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/analytics/trends` | Semester-over-semester sentiment & topic trends for a course or service | Admin Only |
+| `GET` | `/api/v1/analytics/institution-dashboard` | Institution-wide sentiment, department comparison, and flagged problem areas | Admin Only |
+| `GET` | `/api/v1/reports/export` | Export feedback report in `pdf` or `excel` format | Lecturer, Admin |
+| `GET` | `/api/v1/enrollments/course/{course_id}` | List students enrolled in a course | Lecturer (own), Admin |
+| `GET` | `/api/v1/enrollments/students/search` | Search students with enrollment status check for a course | Lecturer (own), Admin |
+| `POST` | `/api/v1/enrollments/course/{course_id}/bulk` | Bulk-enroll students into a course | Lecturer (own), Admin |
+| `DELETE` | `/api/v1/enrollments/course/{course_id}/student/{student_id}` | Remove a student from a course | Lecturer (own), Admin |
+| `GET` | `/api/v1/enrollments/my-courses` | List courses the current user is enrolled in | Authenticated |
+
+---
+
+## Sprint 7 — Alerts, Deadline Reminders (FastMail) & AI Resilience
+
+### Features Implemented
+- **Admin Sentiment Drop Alerts (`app/services/alert_service.py`, `app/api/v1/endpoints/alerts.py`)**:
+  - Automatically monitors sentiment polarity across courses and campus services when new feedback is analyzed.
+  - Triggers `Alert` records in the database (with 24-hour deduplication) and sends HTML email notifications to all admins via `fastapi-mail` (`FastMail`) when sentiment drops sharply (`SENTIMENT_DROP_THRESHOLD`).
+- **Student Survey Deadline Reminders (`app/services/reminder_service.py`, `app/models/reminder_log.py`, `app/api/v1/endpoints/notifications.py`)**:
+  - Background scheduler (`lifespan` in `main.py`) and manual trigger endpoint scan active surveys approaching their deadline (`REMINDER_HOURS_BEFORE_DEADLINE`).
+  - Emails target students who have not yet submitted feedback via `FastMail`, with `SurveyReminderLog` deduplication so each student is notified once per survey.
+- **Email Infrastructure (`app/services/email_service.py`)**:
+  - Configurable SMTP integration via `.env` (`MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SUPPRESS_SEND`) with safe `SUPPRESS_SEND` fallback when SMTP credentials are not configured.
+- **AI Service Outage Resilience (`app/crud/crud_feedback.py`, `ViewFeedbackPage.jsx`, `AdminFeedbacksPage.jsx`)**:
+  - Raw feedback submission and retrieval never fail if the sentiment analyzer or topic detector is down or `AI_SERVICE_ENABLED=False`.
+  - Sets `ai_available: false` and `analysis.status = "failed"` while preserving `raw_text`, rating, and metadata, and displays an explicit `⚠️ AI unavailable` badge in the UI.
+- **Automated Tests**: Added `tests/test_notifications_alerts.py` and `tests/test_ai_resilience.py` (`64 passed` across full suite).
+
+### Sprint 7 Endpoints
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/alerts/` | List sentiment drop alerts for the current admin | Admin Only |
+| `GET` | `/api/v1/alerts/unread-count` | Get count of unread alerts | Admin Only |
+| `PATCH` | `/api/v1/alerts/{alert_id}/read` | Mark an alert as read | Admin Only |
+| `POST` | `/api/v1/alerts/read-all` | Mark all admin alerts as read | Admin Only |
+| `POST` | `/api/v1/alerts/check` | Manually scan all courses and services for sentiment drops | Admin Only |
+| `POST` | `/api/v1/notifications/reminders/send` | Trigger FastMail deadline reminder emails for upcoming surveys | Lecturer, Admin |
+| `GET` | `/api/v1/notifications/reminders/upcoming` | List upcoming survey deadlines and submission/reminder status | Authenticated |

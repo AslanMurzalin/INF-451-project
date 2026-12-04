@@ -70,7 +70,7 @@ export function AdminTopicsPage() {
       {/* Header Banner */}
       <div className="topics-header-banner">
         <div className="topics-title-area">
-          <div className="topics-tag-pill">SPRINT 5 — AI TOPIC DETECTION (US5.1)</div>
+          <div className="topics-tag-pill">AI TOPIC DETECTION</div>
           <h1>AI Topic Detection & Recurring Issue Tracker</h1>
           <p>
             Automatically analyzes feedback text to cluster recurring topics and common problems without manual reading.
@@ -99,7 +99,7 @@ export function AdminTopicsPage() {
         <div className="topic-kpi-card">
           <div className="kpi-label">RECURRING TOPICS DETECTED</div>
           <div className="kpi-value">{topicsData.total_topics}</div>
-          <div className="kpi-hint">Topics with &gt; 1 occurrence (US5.1 Constraint)</div>
+          <div className="kpi-hint">Topics with &gt; 1 occurrence</div>
         </div>
 
         <div className="topic-kpi-card">
@@ -137,7 +137,7 @@ export function AdminTopicsPage() {
 
         <div className="topics-constraint-note">
           <span className="info-icon">ℹ️</span>
-          <span>US5.1 Constraint: In recurring mode, topics appear only if mentioned across multiple entries.</span>
+          <span>In recurring mode, topics appear only if mentioned across multiple entries.</span>
         </div>
       </div>
 
@@ -213,7 +213,7 @@ export function AdminTopicsPage() {
           <div className="topic-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="topic-modal-header">
               <div>
-                <div className="modal-eyebrow">TOPIC DRILL-DOWN (US5.1 SCENARIO 2)</div>
+                <div className="modal-eyebrow">TOPIC DETAILS</div>
                 <h2>{selectedTopic.name}</h2>
                 <div className="modal-subtitle">
                   Showing all {selectedTopic.entry_count} feedback submissions tagged with this topic
