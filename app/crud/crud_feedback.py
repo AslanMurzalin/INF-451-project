@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple, Dict, Any
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import or_
 from app.models.feedback import Feedback
 from app.models.ai_analysis import AIAnalysis
 from app.models.course import Course
 from app.models.service import Service
 from app.models.survey import Survey
 from app.models.department import Department
-from app.models.enums import FeedbackSourceType, SentimentLabel, AnalysisStatus
+from app.models.enums import FeedbackSourceType, SentimentLabel, AnalysisStatus, UserRole
 from app.schemas.sentiment import (
     FeedbackCreate,
     SentimentCategoryItem,
@@ -122,6 +123,25 @@ class CRUDFeedback:
             .first()
         )
 
+    def can_access(self, db: Session, feedback: Feedback, user) -> bool:
+        """Apply ownership and lecturer scope checks to a single feedback row."""
+        if user.role == UserRole.ADMIN:
+            return True
+        if user.role == UserRole.STUDENT:
+            return not feedback.is_anonymous and feedback.user_id == user.user_id
+        if user.role == UserRole.LECTURER:
+            if feedback.course_id is not None:
+                return db.query(Course.course_id).filter(
+                    Course.course_id == feedback.course_id,
+                    Course.lecturer_id == user.user_id,
+                ).first() is not None
+            if feedback.survey_id is not None:
+                return db.query(Survey.survey_id).filter(
+                    Survey.survey_id == feedback.survey_id,
+                    Survey.created_by == user.user_id,
+                ).first() is not None
+        return False
+
     def get_multi(
         self,
         db: Session,
@@ -133,6 +153,7 @@ class CRUDFeedback:
         survey_id: Optional[int] = None,
         sentiment_label: Optional[SentimentLabel] = None,
         status: Optional[AnalysisStatus] = None,
+        lecturer_id: Optional[int] = None,
     ) -> List[Feedback]:
         query = db.query(Feedback).options(
             joinedload(Feedback.analysis),
@@ -152,6 +173,10 @@ class CRUDFeedback:
             query = query.join(Feedback.analysis).filter(AIAnalysis.sentiment_label == sentiment_label)
         if status:
             query = query.join(Feedback.analysis).filter(AIAnalysis.status == status)
+        if lecturer_id is not None:
+            query = query.outerjoin(Course, Feedback.course_id == Course.course_id).outerjoin(
+                Survey, Feedback.survey_id == Survey.survey_id
+            ).filter(or_(Course.lecturer_id == lecturer_id, Survey.created_by == lecturer_id))
 
         return query.order_by(Feedback.feedback_id.desc()).offset(skip).limit(limit).all()
 

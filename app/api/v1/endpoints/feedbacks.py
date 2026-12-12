@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_lecturer_or_admin, require_any_authenticated
 from app.models.user import User
-from app.models.enums import FeedbackSourceType, SentimentLabel, AnalysisStatus
+from app.models.enums import FeedbackSourceType, SentimentLabel, AnalysisStatus, UserRole
 from app.crud.crud_feedback import feedback_crud
 from app.schemas.sentiment import FeedbackCreate, FeedbackResponse, AIAnalysisResponse
 
@@ -89,6 +89,7 @@ def list_feedbacks(
         survey_id=survey_id,
         sentiment_label=sentiment_label,
         status=status,
+        lecturer_id=current_user.user_id if current_user.role == UserRole.LECTURER else None,
     )
     return [_format_feedback_response(fb) for fb in items]
 
@@ -105,6 +106,9 @@ def get_feedback(
     fb = feedback_crud.get_by_id(db, feedback_id=feedback_id)
     if not fb:
         raise HTTPException(status_code=404, detail="Feedback entry not found.")
+    if not feedback_crud.can_access(db, fb, current_user):
+        # Use 404 so callers cannot discover whether another user's feedback exists.
+        raise HTTPException(status_code=404, detail="Feedback entry not found.")
     return _format_feedback_response(fb)
 
 
@@ -117,6 +121,9 @@ def run_feedback_sentiment_analysis(
     """
     US4.1: Manually trigger or re-run AI sentiment scoring for a feedback entry.
     """
+    fb = feedback_crud.get_by_id(db, feedback_id=feedback_id)
+    if not fb or not feedback_crud.can_access(db, fb, current_user):
+        raise HTTPException(status_code=404, detail="Feedback not found or processing failed.")
     analysis = feedback_crud.process_sentiment_analysis(db, feedback_id=feedback_id)
     if not analysis:
         raise HTTPException(status_code=404, detail="Feedback not found or processing failed.")

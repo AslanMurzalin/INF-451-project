@@ -1,7 +1,9 @@
 import asyncio
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
@@ -97,6 +99,9 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 
 @app.get("/", tags=["Health"])
 def root():
+    frontend_index = Path(__file__).parent / "frontend" / "dist" / "index.html"
+    if frontend_index.is_file():
+        return FileResponse(frontend_index)
     return {
         "system": settings.PROJECT_NAME,
         "sprint": "Sprint 1 — Foundations (Auth & Data Sources)",
@@ -108,3 +113,22 @@ def root():
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "healthy"}
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def frontend_fallback(full_path: str):
+    """Serve built frontend assets and support React Router deep links."""
+    if full_path == "api" or full_path.startswith("api/"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    frontend_dir = (Path(__file__).parent / "frontend" / "dist").resolve()
+    index_file = frontend_dir / "index.html"
+    if not index_file.is_file():
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    requested_file = (frontend_dir / full_path).resolve()
+    if frontend_dir in requested_file.parents and requested_file.is_file():
+        return FileResponse(requested_file)
+    return FileResponse(index_file)

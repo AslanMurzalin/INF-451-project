@@ -760,14 +760,13 @@ export const feedbackService = {
 
   async exportFeedbackReport(format = 'pdf', { courseId = null, sourceType = null } = {}) {
     const apiBase = import.meta.env.VITE_API_URL || '/api/v1';
-    const token = localStorage.getItem('access_token');
     const params = new URLSearchParams({ format });
     if (courseId) params.set('course_id', String(courseId));
     if (sourceType && sourceType !== 'ALL') params.set('source_type', sourceType.toLowerCase());
 
     const response = await fetch(`${apiBase}/reports/export?${params.toString()}`, {
       method: 'GET',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
     });
 
     if (!response.ok) {

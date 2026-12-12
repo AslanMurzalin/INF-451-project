@@ -1,18 +1,15 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 export async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('access_token');
-  
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
     ...options.headers,
   };
 
   const config = {
     ...options,
     headers,
-    credentials: 'omit', // or 'include' for cookies, but Bearer token is explicit and robust
+    credentials: 'include',
   };
 
   if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
@@ -22,13 +19,40 @@ export async function request(endpoint, options = {}) {
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
   
   try {
-    const response = await fetch(url, config);
+    let response = await fetch(url, config);
+
+    // Refresh the HttpOnly access-token cookie once after expiry.
+    const isAuthOperation = /^\/auth\/(login|token|refresh|logout)(\/|$)/.test(endpoint);
+    if (response.status === 401 && !isAuthOperation) {
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (refreshToken) {
+        const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+        const refreshed = await refreshResponse.json().catch(() => null);
+        if (refreshResponse.ok && refreshed?.refresh_token) {
+          localStorage.setItem('refresh_token', refreshed.refresh_token);
+          localStorage.setItem('user_info', JSON.stringify({
+            userId: refreshed.user_id,
+            fullName: refreshed.full_name,
+            email: refreshed.email,
+            role: refreshed.role,
+          }));
+          response = await fetch(url, config);
+        } else {
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user_info');
+        }
+      }
+    }
 
     // If 401 Unauthorized, handle token expiration
     if (response.status === 401) {
       // Clear token and let state redirect to login if not already on login
       if (!window.location.pathname.includes('/login')) {
-        localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('user_info');
       }

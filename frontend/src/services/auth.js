@@ -7,8 +7,7 @@ export const authService = {
       body: { email, password },
     });
 
-    if (data.access_token) {
-      localStorage.setItem('access_token', data.access_token);
+    if (data.refresh_token) {
       localStorage.setItem('refresh_token', data.refresh_token);
       localStorage.setItem('user_info', JSON.stringify({
         userId: data.user_id,
@@ -27,7 +26,6 @@ export const authService = {
     } catch (e) {
       console.warn('Backend logout call failed or was already unauthorized', e);
     } finally {
-      localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
       localStorage.removeItem('user_info');
     }
@@ -58,7 +56,7 @@ export const authService = {
   },
 
   isAuthenticated() {
-    return !!localStorage.getItem('access_token');
+    return !!localStorage.getItem('refresh_token') && !!localStorage.getItem('user_info');
   }
 };
 
