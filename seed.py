@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal, engine, Base
+import app.models  # Register every model, including tables added after the initial migration.
 from app.core.security import hash_password
 from app.models.enums import UserRole, FeedbackSourceType, SentimentLabel, AnalysisStatus
 from app.models.department import Department
@@ -23,6 +24,9 @@ if sys.stdout.encoding != 'utf-8':
 
 
 def seed_database():
+    # The initial Alembic revision predates later models such as enrollments and alerts.
+    # Create any missing tables before seeding so a fresh demo database is complete.
+    Base.metadata.create_all(bind=engine)
     db: Session = SessionLocal()
     try:
         print("[*] Seeding database...")

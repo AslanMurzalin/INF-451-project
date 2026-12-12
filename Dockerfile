@@ -18,7 +18,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./app/
 COPY alembic/ ./alembic/
 COPY alembic.ini main.py ./
+COPY seed.py ./
 COPY --from=frontend-builder /frontend/dist ./frontend/dist
 
 EXPOSE 10000
-CMD ["sh", "-c", "alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "alembic upgrade head && python -c 'import main' && python seed.py && uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000}"]
