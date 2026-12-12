@@ -26,10 +26,13 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_connection(cls, v: str) -> str:
-        # Cloud providers like Neon/Supabase/Heroku often provide postgres://
-        # SQLAlchemy 2.0 requires postgresql://
+        # Render and several cloud providers provide postgres:// or postgresql://.
+        # Select the installed psycopg2 driver explicitly so SQLAlchemy 2.1 does not
+        # try to load psycopg (v3), which is not part of this project's dependencies.
         if isinstance(v, str) and v.startswith("postgres://"):
-            return v.replace("postgres://", "postgresql://", 1)
+            return v.replace("postgres://", "postgresql+psycopg2://", 1)
+        if isinstance(v, str) and v.startswith("postgresql://"):
+            return v.replace("postgresql://", "postgresql+psycopg2://", 1)
         return v
     
     # Redis URL (for future distributed caching and rate limiting)
